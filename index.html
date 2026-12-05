@@ -250,7 +250,7 @@ footer .fr a:hover{color:var(--ink)}
   <a href="#portal" class="m-only" data-portal>Client portal</a>
  </nav>
  <a class="hport" href="#portal" data-portal>Client portal</a>
- <button id="mb" aria-expanded="false" aria-controls="nav">Explore +</button>
+ <button class="lgt" type="button">عربي</button><button id="mb" aria-expanded="false" aria-controls="nav">Explore +</button>
 </header>
 
 <main id="top">
@@ -348,8 +348,8 @@ const ready=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>html.classLi
 if(D.fonts&&D.fonts.ready){Promise.race([D.fonts.ready,new Promise(r=>setTimeout(r,1200))]).then(ready)}else ready();
 /* header + menu */
 const hd=qs('#hd'),mb=qs('#mb'),nav=qs('#nav');
-function closeMenu(){nav.classList.remove('open');mb.setAttribute('aria-expanded','false');mb.textContent='Explore +'}
-mb.addEventListener('click',()=>{const o=!nav.classList.contains('open');nav.classList.toggle('open',o);mb.setAttribute('aria-expanded',String(o));mb.textContent=o?'Close':'Explore +'});
+function closeMenu(){nav.classList.remove('open');mb.setAttribute('aria-expanded','false');mb.textContent=T('Explore +')}
+mb.addEventListener('click',()=>{const o=!nav.classList.contains('open');nav.classList.toggle('open',o);mb.setAttribute('aria-expanded',String(o));mb.textContent=T(o?'Close':'Explore +')});
 qa('#nav a:not([data-portal])').forEach(a=>a.addEventListener('click',closeMenu));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 /* reveal */
@@ -370,10 +370,10 @@ addEventListener('scroll',()=>{onScroll();if(RM)requestAnimationFrame(light)},{p
 const form=qs('#form');
 form.addEventListener('submit',e=>{e.preventDefault();let ok=true,first=null;
  const chk=(id,cond,msg)=>{const inp=qs('#f-'+id),f=inp.closest('.f'),er=qs('#e-'+id);const bad=!cond(inp.value.trim());f.classList.toggle('bad',bad);er.textContent=bad?msg:'';inp.setAttribute('aria-invalid',bad);if(bad){ok=false;first=first||inp}};
- chk('name',v=>v.length>1,'Please tell us your name.');chk('org',v=>v.length>1,'Please add your organisation.');chk('email',v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),'Please enter a valid email address.');chk('type',v=>!!v,'Please choose a type of location.');
+ chk('name',v=>v.length>1,T('Please tell us your name.'));chk('org',v=>v.length>1,T('Please add your organisation.'));chk('email',v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),T('Please enter a valid email address.'));chk('type',v=>!!v,T('Please choose a type of location.'));
  if(!ok){first.focus();return}
  const d=Object.fromEntries(new FormData(form));const box=qs('#ok');const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- box.innerHTML=`<h3>Thank you, ${esc(d.name.split(' ')[0])}.</h3><p>Your enquiry for ${esc(d.organisation)}${d.city?' in '+esc(d.city):''} is ready: a ${esc(d.type.toLowerCase())}, timing: ${esc(d.timeline)}${d.featured?', with interest in a featured concept':''}.</p><p class="small">This preview is not connected to an inbox yet. At launch, enquiries go straight to the Maharef Studio team.</p>`;
+ box.innerHTML=(LANG()==="ar"?`<h3>شكراً، ${esc(d.name.split(' ')[0])}.</h3><p>استفسارك لـ ${esc(d.organisation)}${d.city?' في '+esc(d.city):''} جاهز: ${esc(T(d.type))}، التوقيت: ${esc(T(d.timeline))}${d.featured?'، مع اهتمام بفكرة مميزة':''}.</p><p class="small">هذه المعاينة غير متصلة بصندوق بريد بعد. عند الإطلاق، تصل الاستفسارات مباشرة إلى فريق استوديو محارف.</p>`:`<h3>Thank you, ${esc(d.name.split(' ')[0])}.</h3><p>Your enquiry for ${esc(d.organisation)}${d.city?' in '+esc(d.city):''} is ready: a ${esc(d.type.toLowerCase())}, timing: ${esc(d.timeline)}${d.featured?', with interest in a featured concept':''}.</p><p class="small">This preview is not connected to an inbox yet. At launch, enquiries go straight to the Maharef Studio team.</p>`);
  box.hidden=false;box.focus()});
 
 
@@ -387,17 +387,47 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!pm.hidden)closePortal()});
 pin.addEventListener('input',()=>{pin.value=pin.value.replace(/\D/g,'').slice(0,4);pmsg.textContent='';if(pin.value.length===4)unlock()});
 qs('#pform').addEventListener('submit',e=>{e.preventDefault();unlock()});
 const b64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-async function unlock(){if(pBusy)return;const code=pin.value;if(!/^\d{4}$/.test(code)){pmsg.textContent='Enter all four digits.';return}pBusy=true;pmsg.textContent='Checking…';
+async function unlock(){if(pBusy)return;const code=pin.value;if(!/^\d{4}$/.test(code)){pmsg.textContent=T('Enter all four digits.');return}pBusy=true;pmsg.textContent=T('Checking…');
  try{if(!(window.crypto&&crypto.subtle))throw new Error('no crypto');const j=await (await fetch('portal.json',{cache:'no-store'})).json();
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(j.s),iterations:j.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  let buf;try{buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.i)},key,b64(j.c))}catch(_){pmsg.textContent='That code doesn’t match a client portal. Please check it with your Maharef Studio contact.';pin.select();pBusy=false;return}
+  let buf;try{buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(j.i)},key,b64(j.c))}catch(_){pmsg.textContent=T('That code doesn’t match a client portal. Please check it with your Maharef Studio contact.');pin.select();pBusy=false;return}
   const page=new TextDecoder().decode(buf);
   history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0);D.open();D.write(page);D.close();
- }catch(err){console.error(err);pmsg.textContent='The portal couldn’t open here. Please try again.';pBusy=false}}
+ }catch(err){console.error(err);pmsg.textContent=T('The portal couldn’t open here. Please try again.');pBusy=false}}
 if(location.hash==='#portal')openPortal();
 addEventListener('hashchange',()=>{if(location.hash==='#portal')openPortal()});
 }
+</script>
+<style>
+.lgt{font:inherit;font-family:Camel,system-ui,sans-serif;font-size:14px;line-height:1;color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:9px 13px;margin:0 10px;cursor:pointer;opacity:.9;min-width:44px;min-height:36px}
+.lgt:hover{opacity:1}.lgt:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+html.lang-ar{--ed:Camel,system-ui,sans-serif}
+html.lang-ar body,html.lang-ar body *{letter-spacing:0!important;text-transform:none!important}
+html.lang-ar body :is(h1,h2,h3,h4,p,li,span,b,a,button,label,small,em,strong,div,option,select,input,textarea){font-family:Camel,system-ui,sans-serif}
+html.lang-ar .num [lang=ar]{display:none}
+html.lang-ar svg[viewBox="0 0 12 12"]{transform:scaleX(-1)}
+html.lang-ar .f select{background-position:12px 55%,7px 55%}
+</style>
+<script>
+(function(){var AR={"Close": "إغلاق", "Client portal": "بوابة العملاء", "Enter the four-digit code from your Maharef Studio contact.": "أدخل الرمز المكوّن من أربعة أرقام الذي زوّدك به فريق استوديو محارف.", "Four-digit access code": "رمز الدخول المكوّن من أربعة أرقام", "Enter": "دخول", "Maharef Studio, back to the top": "استوديو محارف، العودة إلى الأعلى", "Main": "القائمة الرئيسية", "Approach": "نهجنا", "Studio": "الاستوديو", "What we create": "ما نصنعه", "Why it works": "لماذا ينجح", "Contact": "تواصل معنا", "Explore +": "استكشف +", "Maharef Studio": "استوديو محارف", "Ramadan art & experiences": "فنون وتجارب رمضانية", "for destinations": "للوجهات", "Concepts by Hussein Khalifa": "الأفكار: حسين خليفة", "Realised by Ali Saad": "التنفيذ: علي سعد", "Make your location": "اجعل موقعك", "unforgettable": "لا يُنسى", "this Ramadan.": "في رمضان هذا العام.", "Extraordinary art. Immersive experiences. Unforgettable destinations.": "فنٌّ استثنائي. تجارب غامرة. وجهات لا تُنسى.", "Let’s Create Something Extraordinary": "لنصنع شيئاً استثنائياً", "Don’t just decorate.": "لا تكتفِ بالزينة.", "Become the destination.": "كن أنت الوجهة.", "Maharef Studio creates art and experiences for malls, hotels, public squares and districts, turning ordinary places into Ramadan destinations people make the journey to see, stay longer in and return to.": "يصمّم استوديو محارف الفنون والتجارب للمراكز التجارية والفنادق والساحات العامة والأحياء، محوّلاً الأماكن العادية إلى وجهات رمضانية يقصدها الناس ليروها، ويطيلوا البقاء فيها، ويعودوا إليها.", "The studio": "الاستوديو", "Two disciplines. One vision.": "تخصصان. رؤية واحدة.", "The concept": "الفكرة", "Hussein": "حسين", "Khalifa": "خليفة", "Multi-award-winning art director and calligraphy artist. Hussein creates the concept behind every Maharef Studio destination.": "مدير فني وفنان خط حائز على جوائز عديدة. يبتكر حسين الفكرة وراء كل وجهة من وجهات استوديو محارف.", "The realisation": "التنفيذ", "Ali": "علي", "Saad": "سعد", "Creative director and award-winning space designer. Ali makes that vision come to life in the space itself.": "مدير إبداعي ومصمم مساحات حائز على جوائز. يحوّل علي تلك الرؤية إلى واقع في المكان نفسه.", "The art of possibility": "فنّ الممكن", "Every concept is designed for one location, its visitors and its season.": "كل فكرة مصممة لموقع واحد، ولزوّاره، ولموسمه.", "Monumental art": "فنٌّ ضخم", "Installations at the scale of architecture. Seen from across the plaza, photographed from beneath, remembered long after.": "أعمال فنية بحجم العمارة. تُرى من أقصى الساحة، وتُصوَّر من أسفلها، وتبقى في الذاكرة طويلاً.", "Immersive environments": "بيئات غامرة", "Sequences of light and form that turn a walk through your space into a journey.": "تتابعات من الضوء والشكل تحوّل المرور في مكانك إلى رحلة.", "Anamorphic art": "فنّ الأنامورفيك", "Fragments in space that resolve into one image from a single point: the photograph every visitor wants.": "أجزاء معلّقة في الفضاء تجتمع في صورة واحدة من نقطة واحدة: الصورة التي يريدها كل زائر.", "Interactive installations": "أعمال تفاعلية", "Artworks that respond to movement and touch, so visitors stop, play and stay.": "أعمال فنية تستجيب للحركة واللمس، فيتوقف الزوار ويلعبون ويبقون.", "Why destinations need experiences": "لماذا تحتاج الوجهات إلى التجارب", "Attract.": "جذب.", "A monumental landmark gives people a reason to make the journey.": "معلمٌ ضخم يمنح الناس سبباً للقدوم.", "Engage.": "تفاعل.", "Art that invites touch, movement and discovery keeps visitors in your space for longer.": "الفن الذي يدعو إلى اللمس والحركة والاكتشاف يُبقي الزوار في مكانك لوقت أطول.", "Amplify.": "انتشار.", "Every photograph taken from the perfect viewpoint carries your destination further.": "كل صورة تُلتقط من الزاوية المثالية تحمل وجهتك إلى أبعد.", "Return.": "عودة.", "A place that transforms from day into evening offers something new on every visit.": "مكانٌ يتحوّل من النهار إلى المساء يقدّم جديداً في كل زيارة.", "Your location.": "موقعك.", "Our imagination.": "وخيالنا.", "Let’s make your location unforgettable this Ramadan.": "لنجعل موقعك لا يُنسى في رمضان هذا العام.", "Start Your Ramadan Concept": "ابدأ فكرتك الرمضانية", "Start your Ramadan concept": "ابدأ فكرتك الرمضانية", "Tell us about your location. We’ll come back with first ideas for an experience designed around your space, your visitors and your timeline.": "حدّثنا عن موقعك. سنعود إليك بأفكار أولية لتجربة مصممة حول مكانك وزوّارك وجدولك الزمني.", "Malls, hotels, public squares, districts and mixed-use destinations.": "المراكز التجارية، والفنادق، والساحات العامة، والأحياء، والوجهات متعددة الاستخدامات.", "Your name": "اسمك", "Organisation": "الجهة", "Email": "البريد الإلكتروني", "Phone": "الهاتف", "(optional)": "(اختياري)", "Type of location": "نوع الموقع", "Choose one": "اختر واحداً", "Shopping mall": "مركز تجاري", "Hotel or resort": "فندق أو منتجع", "Public square or district": "ساحة عامة أو حيّ", "Mixed-use development": "مشروع متعدد الاستخدامات", "Other": "أخرى", "City": "المدينة", "When would you like to open?": "متى تودّ الافتتاح؟", "This Ramadan": "رمضان هذا العام", "Next Ramadan": "رمضان القادم", "Still exploring": "ما زلنا نستكشف", "Tell us about your space": "حدّثنا عن مكانك", "Send enquiry": "أرسل الاستفسار", "© 2026 Maharef Studio": "© 2026 استوديو محارف", "Enter all four digits.": "أدخل الأرقام الأربعة كاملة.", "Checking…": "جارٍ التحقق…", "That code doesn’t match a client portal. Please check it with your Maharef Studio contact.": "هذا الرمز لا يطابق أي بوابة عملاء. يرجى التحقق منه مع فريق استوديو محارف.", "The portal couldn’t open here. Please try again.": "تعذّر فتح البوابة هنا. يرجى المحاولة مرة أخرى.", "Please add your organisation.": "يرجى إضافة اسم الجهة.", "Please choose a type of location.": "يرجى اختيار نوع الموقع.", "Please enter a valid email address.": "يرجى إدخال بريد إلكتروني صحيح.", "Please tell us your name.": "يرجى كتابة اسمك."};
+var K='mhf-lang',lang='en';try{lang=localStorage.getItem(K)||'en'}catch(e){}
+window.T=function(s){return lang==='ar'&&AR[s]||s};window.LANG=function(){return lang};
+var nodes=[],words=[];
+function key(v){return v.replace(/\s+/g,' ').trim()}
+function collect(){nodes=[];words=[];
+ document.querySelectorAll('[data-words] > span').forEach(function(sp){var ws=sp.querySelectorAll('.wd');if(!ws.length)return;var orig=[].map.call(ws,function(w){return w.textContent});var k=key(orig.join(' '));if(AR[k])words.push([ws,orig,AR[k]])});
+ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentElement;if(!p||p.closest('script,style,svg,[lang=ar],#mb,.lgt,[data-words]'))return 2;return /[A-Za-z]/.test(n.nodeValue)?1:2}});
+ var n;while(n=w.nextNode()){var k=key(n.nodeValue);if(AR[k])nodes.push([n,n.nodeValue,AR[k]])}
+ document.querySelectorAll('[aria-label],[placeholder],[title],[alt]').forEach(function(e){['aria-label','placeholder','title','alt'].forEach(function(a){var v=e.getAttribute(a);if(v&&AR[key(v)])nodes.push([e,v,AR[key(v)],a])})})}
+function apply(l){lang=l;try{localStorage.setItem(K,l)}catch(e){}var ar=l==='ar',de=document.documentElement;de.classList.toggle('lang-ar',ar);de.dir=ar?'rtl':'ltr';
+ nodes.forEach(function(x){if(x[3]){x[0].setAttribute(x[3],ar?x[2]:x[1]);return}var o=x[1];x[0].nodeValue=ar?(/^\s/.test(o)?' ':'')+x[2]+(/\s$/.test(o)?' ':''):o});
+ words.forEach(function(x){[].forEach.call(x[0],function(w,i){w.textContent=ar?(i?'':x[2]):x[1][i]})});
+ var mb=document.getElementById('mb');if(mb)mb.textContent=T(mb.getAttribute('aria-expanded')==='true'?'Close':'Explore +');
+ document.querySelectorAll('.lgt').forEach(function(b){b.textContent=ar?'EN':'عربي';b.setAttribute('aria-label',ar?'Switch to English':'التبديل إلى العربية');b.setAttribute('lang',ar?'en':'')});
+ try{window.dispatchEvent(new Event('resize'))}catch(e){}}
+function init(){collect();document.querySelectorAll('.lgt').forEach(function(b){b.addEventListener('click',function(){apply(lang==='ar'?'en':'ar')})});apply(lang)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(init,0)});else setTimeout(init,0)})();
 </script>
 </body>
 </html>
